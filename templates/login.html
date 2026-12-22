@@ -4,15 +4,33 @@
 {% endblock %}
 
 {% block auth_content %}
+{% macro champ_mdp(input_id, input_name, autocomplete='current-password') %}
+  <div class="password-wrap">
+    <input type="password" id="{{ input_id }}" name="{{ input_name }}" autocomplete="{{ autocomplete }}" required>
+    <button type="button" class="password-toggle" data-target="{{ input_id }}" aria-label="Afficher le mot de passe" aria-pressed="false" title="Afficher le mot de passe">
+      <svg class="icon-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <svg class="icon-eye-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/>
+        <path d="M9.9 5.24A9.12 9.12 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/>
+        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+        <line x1="2" y1="2" x2="22" y2="22"/>
+      </svg>
+    </button>
+  </div>
+{% endmacro %}
+
 {% if mode == 'login' %}
   <form method="post" action="{{ url_for('login') }}">
     <div class="form-group">
       <label for="nom_utilisateur">Nom d'utilisateur</label>
-      <input type="text" id="nom_utilisateur" name="nom_utilisateur" required autofocus>
+      <input type="text" id="nom_utilisateur" name="nom_utilisateur" autocomplete="username" required autofocus>
     </div>
     <div class="form-group">
       <label for="mot_de_passe">Mot de passe</label>
-      <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+      {{ champ_mdp('mot_de_passe', 'mot_de_passe', 'current-password') }}
     </div>
     <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Se connecter</button>
   </form>
@@ -25,19 +43,19 @@
   <form method="post" action="{{ url_for('register') }}">
     <div class="form-group">
       <label for="nom_utilisateur">Nom d'utilisateur</label>
-      <input type="text" id="nom_utilisateur" name="nom_utilisateur" required>
+      <input type="text" id="nom_utilisateur" name="nom_utilisateur" autocomplete="username" required>
     </div>
     <div class="form-group">
       <label for="email">Adresse e-mail</label>
-      <input type="email" id="email" name="email" required placeholder="nom@domaine.sn">
+      <input type="email" id="email" name="email" autocomplete="email" required placeholder="nom@domaine.sn">
     </div>
     <div class="form-group">
       <label for="mot_de_passe">Mot de passe (8+ car., lettre, chiffre, spécial)</label>
-      <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+      {{ champ_mdp('mot_de_passe', 'mot_de_passe', 'new-password') }}
     </div>
     <div class="form-group">
       <label for="confirmer_mdp">Confirmer le mot de passe</label>
-      <input type="password" id="confirmer_mdp" name="confirmer_mdp" required>
+      {{ champ_mdp('confirmer_mdp', 'confirmer_mdp', 'new-password') }}
     </div>
     <div class="form-group">
       <label for="question_securite">Question de sécurité</label>
@@ -74,11 +92,11 @@
     </div>
     <div class="form-group">
       <label for="nouveau_mdp">Nouveau mot de passe</label>
-      <input type="password" id="nouveau_mdp" name="nouveau_mdp" required>
+      {{ champ_mdp('nouveau_mdp', 'nouveau_mdp', 'new-password') }}
     </div>
     <div class="form-group">
       <label for="confirmer_mdp">Confirmer le nouveau mot de passe</label>
-      <input type="password" id="confirmer_mdp" name="confirmer_mdp" required>
+      {{ champ_mdp('confirmer_mdp', 'confirmer_mdp', 'new-password') }}
     </div>
     <button type="submit" class="btn btn-primary" style="width:100%;">Réinitialiser le mot de passe</button>
   </form>
@@ -87,4 +105,22 @@
     <a href="{{ url_for('login') }}">Retour à la connexion</a>
   </div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.password-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.dataset.target);
+      if (!input) return;
+      var montrer = input.type === 'password';
+      input.type = montrer ? 'text' : 'password';
+      btn.classList.toggle('is-visible', montrer);
+      btn.setAttribute('aria-pressed', montrer ? 'true' : 'false');
+      var libelle = montrer ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+      btn.setAttribute('aria-label', libelle);
+      btn.setAttribute('title', libelle);
+    });
+  });
+</script>
 {% endblock %}
