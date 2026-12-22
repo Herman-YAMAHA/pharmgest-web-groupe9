@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Mon profil{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Mon profil</h1>
+    <p>Informations du compte et changement de mot de passe</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Informations du compte</h2>
+    <p><strong>Nom d'utilisateur :</strong> {{ user.nom_utilisateur }}</p>
+    <p><strong>E-mail :</strong> {{ user.email }}</p>
+    <p><strong>Rôle :</strong> <span class="badge info">{{ user.role }}</span></p>
+    <p><strong>Question de sécurité :</strong> {{ user.question_securite or 'Non configurée' }}</p>
+    <p><strong>Date de création :</strong> {{ user.date_creation | dt_fr }}</p>
+  </div>
+
+  <div class="card">
+    <h2>Modifier le mot de passe</h2>
+    <form method="post" action="{{ url_for('profil') }}">
+      <div class="form-group">
+        <label for="ancien_mdp">Ancien mot de passe</label>
+        <input type="password" id="ancien_mdp" name="ancien_mdp" required>
+      </div>
+      <div class="form-group">
+        <label for="nouveau_mdp">Nouveau mot de passe (8+ car., lettre, chiffre, spécial)</label>
+        <input type="password" id="nouveau_mdp" name="nouveau_mdp" required>
+      </div>
+      <div class="form-group">
+        <label for="confirmer_mdp">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="confirmer_mdp" name="confirmer_mdp" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Mettre à jour</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

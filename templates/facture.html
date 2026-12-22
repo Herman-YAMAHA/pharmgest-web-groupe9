@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Facture {{ vente.numero_facture }}{% endblock %}
+
+{% block content %}
+<div class="invoice-box">
+  <div class="page-header no-print">
+    <div>
+      <h1>Facture {{ vente.numero_facture }}</h1>
+      <p>Détail de la transaction et options d'export</p>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('ventes_liste') }}" class="btn btn-secondary">Retour</a>
+      <button type="button" onclick="window.print()" class="btn btn-secondary">Imprimer</button>
+      <a href="{{ url_for('facture_pdf', id_vente=vente.id_vente) }}" class="btn btn-primary">Télécharger PDF</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0; font-size:20px;">PharmGest</h2>
+        <div class="small muted">Facture n° <strong>{{ vente.numero_facture }}</strong></div>
+      </div>
+      <span class="badge {{ vente.statut | lower }}" style="font-size:12px; padding:4px 12px;">
+        {{ 'Validée' if vente.statut == 'VALIDEE' else 'Annulée' }}
+      </span>
+    </div>
+
+    <div class="invoice-meta">
+      <div><span class="small muted">Date de vente</span><br><strong>{{ vente.date_vente | dt_fr }}</strong></div>
+      <div><span class="small muted">Vendeur</span><br><strong>{{ vente.vendeur }}</strong></div>
+      <div><span class="small muted">Client</span><br><strong>{{ vente.client_nom or 'Comptoir' }}</strong></div>
+      <div><span class="small muted">Structure hospitalière</span><br><strong>{{ vente.structure_nom or '-' }}</strong></div>
+    </div>
+
+    {% if vente.statut == 'ANNULEE' %}
+    <div class="flash error" style="margin-bottom:14px;">
+      Facture annulée le {{ vente.date_annulation | dt_fr }}. Motif : {{ vente.motif_annulation }}
+    </div>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Lot</th>
+            <th>Expiration</th>
+            <th class="num">Qté</th>
+            <th class="num">Prix unitaire</th>
+            <th class="num">Sous-total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in lignes %}
+          <tr>
+            <td>
+              {{ l.nom_produit }}
+              {% if l.sur_ordonnance %}<span class="badge ordo">Ordonnance</span>{% endif %}
+            </td>
+            <td>{{ l.numero_lot }}</td>
+            <td>{{ l.date_peremption | dt_fr }}</td>
+            <td class="num">{{ l.quantite }}</td>
+            <td class="num">{{ l.prix_unitaire_applique | fcfa }}</td>
+            <td class="num"><strong>{{ l.sous_total | fcfa }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="invoice-total">TOTAL : {{ vente.montant_total | fcfa }}</div>
+  </div>
+
+  {% if annulable %}
+  <div class="card no-print">
+    <h2>Annuler cette vente (délai restant : {{ minutes_restantes }} min)</h2>
+    <p class="small muted">L'annulation restitue automatiquement chaque quantité dans son lot d'origine et crée un mouvement <code>ANNULATION</code>.</p>
+    <form method="post" action="{{ url_for('vente_annuler', id_vente=vente.id_vente) }}">
+      <div class="form-group">
+        <label for="motif_annulation">Motif d'annulation obligatoire *</label>
+        <input type="text" id="motif_annulation" name="motif_annulation" required placeholder="Ex. : Erreur de saisie sur la quantité">
+      </div>
+      <button type="submit" class="btn btn-danger" onclick="return confirm('Confirmer l\'annulation de cette facture et la remise en stock ?');">
+        Annuler la facture
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

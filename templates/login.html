@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if mode == 'register' %}Inscription{% elif mode == 'forgot' %}Mot de passe oublié{% else %}Connexion{% endif %}
+{% endblock %}
+
+{% block auth_content %}
+{% if mode == 'login' %}
+  <form method="post" action="{{ url_for('login') }}">
+    <div class="form-group">
+      <label for="nom_utilisateur">Nom d'utilisateur</label>
+      <input type="text" id="nom_utilisateur" name="nom_utilisateur" required autofocus>
+    </div>
+    <div class="form-group">
+      <label for="mot_de_passe">Mot de passe</label>
+      <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Se connecter</button>
+  </form>
+  <div class="auth-links">
+    <a href="{{ url_for('register') }}">Créer un compte vendeur</a>
+    <a href="{{ url_for('mot_de_passe_oublie') }}">Mot de passe oublié ?</a>
+  </div>
+
+{% elif mode == 'register' %}
+  <form method="post" action="{{ url_for('register') }}">
+    <div class="form-group">
+      <label for="nom_utilisateur">Nom d'utilisateur</label>
+      <input type="text" id="nom_utilisateur" name="nom_utilisateur" required>
+    </div>
+    <div class="form-group">
+      <label for="email">Adresse e-mail</label>
+      <input type="email" id="email" name="email" required placeholder="nom@domaine.sn">
+    </div>
+    <div class="form-group">
+      <label for="mot_de_passe">Mot de passe (8+ car., lettre, chiffre, spécial)</label>
+      <input type="password" id="mot_de_passe" name="mot_de_passe" required>
+    </div>
+    <div class="form-group">
+      <label for="confirmer_mdp">Confirmer le mot de passe</label>
+      <input type="password" id="confirmer_mdp" name="confirmer_mdp" required>
+    </div>
+    <div class="form-group">
+      <label for="question_securite">Question de sécurité</label>
+      <input type="text" id="question_securite" name="question_securite" required placeholder="Ex. : Quelle est votre ville de naissance ?">
+    </div>
+    <div class="form-group">
+      <label for="reponse_securite">Réponse secrète</label>
+      <input type="text" id="reponse_securite" name="reponse_securite" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Créer mon compte</button>
+  </form>
+  <div class="auth-links">
+    <a href="{{ url_for('login') }}">Retour à la connexion</a>
+  </div>
+
+{% elif mode == 'forgot' %}
+  {% if etape == 1 %}
+  <form method="post" action="{{ url_for('mot_de_passe_oublie') }}">
+    <input type="hidden" name="action" value="chercher">
+    <div class="form-group">
+      <label for="identifiant">Nom d'utilisateur ou adresse e-mail</label>
+      <input type="text" id="identifiant" name="identifiant" required autofocus>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Rechercher le compte</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('mot_de_passe_oublie') }}">
+    <input type="hidden" name="action" value="reinitialiser">
+    <input type="hidden" name="identifiant" value="{{ user_cible.nom_utilisateur }}">
+    <p class="small muted">Compte : <strong>{{ user_cible.nom_utilisateur }}</strong></p>
+    <div class="form-group">
+      <label>{{ user_cible.question_securite }}</label>
+      <input type="text" name="reponse_securite" required autofocus>
+    </div>
+    <div class="form-group">
+      <label for="nouveau_mdp">Nouveau mot de passe</label>
+      <input type="password" id="nouveau_mdp" name="nouveau_mdp" required>
+    </div>
+    <div class="form-group">
+      <label for="confirmer_mdp">Confirmer le nouveau mot de passe</label>
+      <input type="password" id="confirmer_mdp" name="confirmer_mdp" required>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Réinitialiser le mot de passe</button>
+  </form>
+  {% endif %}
+  <div class="auth-links">
+    <a href="{{ url_for('login') }}">Retour à la connexion</a>
+  </div>
+{% endif %}
+{% endblock %}

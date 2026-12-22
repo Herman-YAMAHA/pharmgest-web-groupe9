@@ -1,0 +1,14 @@
+pharmgest-web/
+├── sql/
+│   ├── 01_schema_et_donnees.sql   ← déjà importé sur FreeDB
+│   └── 02_requetes_utiles.sql     ← Livrable 4 (ci-dessous)
+├── static/
+│   └── style.css                  ← Bloc 2B
+├── templates/                     ← Bloc 2B (pages HTML)
+├── .env                           ← vos identifiants privés (local uniquement)
+├── .env.example                   ← modèle sans mot de passe (pour GitHub)
+├── .gitignore                     ← interdit l'envoi de .env et venv/
+├── requirements.txt               ← liste des bibliothèques pour Render
+├── db.py                          ← connexion MySQL (PyMySQL)
+├── security.py                    ← hachage salé et validations
+└── app.py                         ← serveur web Flask et règles métier

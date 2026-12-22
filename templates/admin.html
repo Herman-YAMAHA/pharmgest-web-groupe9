@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Administration</h1>
+    <p>Gestion des comptes, référentiels métier et journal d'audit</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('export_produits_csv') }}" class="btn btn-secondary">Produits CSV</a>
+    <a href="{{ url_for('export_ventes_csv') }}" class="btn btn-secondary">Ventes CSV</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Utilisateurs</h2>
+  <p class="small muted">Les nouveaux comptes vendeurs s'inscrivent via la page d'inscription. La désactivation est logique afin de préserver l'historique des ventes.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Utilisateur</th>
+          <th>E-mail</th>
+          <th>Rôle</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in utilisateurs %}
+        <tr>
+          <td><strong>{{ u.nom_utilisateur }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge info">{{ u.role }}</span></td>
+          <td>
+            {% if u.actif %}
+              <span class="badge ok">Actif</span>
+            {% else %}
+              <span class="badge muted">Désactivé</span>
+            {% endif %}
+            {% if u.doit_changer_mdp %}
+              <span class="badge warn">MDP temp.</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{{ url_for('admin') }}" class="inline-form">
+              <input type="hidden" name="form_type" value="user_reset">
+              <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Réinit. MDP</button>
+            </form>
+            {% if u.id_utilisateur != session.get('id_utilisateur') %}
+            <form method="post" action="{{ url_for('admin') }}" class="inline-form">
+              <input type="hidden" name="form_type" value="user_toggle">
+              <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
+              <button type="submit" class="btn {{ 'btn-danger' if u.actif else 'btn-primary' }} btn-sm">
+                {{ 'Désactiver' if u.actif else 'Réactiver' }}
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Catégories</h2>
+    <form method="post" action="{{ url_for('admin') }}" style="margin-bottom:14px;">
+      <input type="hidden" name="form_type" value="categorie_add">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" name="nom_categorie" required>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" name="description">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Ajouter catégorie</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Description</th><th></th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <td><strong>{{ c.nom_categorie }}</strong></td>
+            <td class="small muted">{{ c.description or '-' }}</td>
+            <td class="num">
+              <form method="post" action="{{ url_for('admin') }}" class="inline-form">
+                <input type="hidden" name="form_type" value="categorie_del">
+                <input type="hidden" name="id_categorie" value="{{ c.id_categorie }}">
+                <button type="submit" class="btn btn-danger btn-sm">Suppr.</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fournisseurs</h2>
+    <form method="post" action="{{ url_for('admin') }}" style="margin-bottom:14px;">
+      <input type="hidden" name="form_type" value="fournisseur_add">
+      <div class="form-grid">
+        <div class="form-group"><label>Nom *</label><input type="text" name="nom_fournisseur" required></div>
+        <div class="form-group"><label>Téléphone</label><input type="text" name="telephone"></div>
+        <div class="form-group"><label>E-mail</label><input type="email" name="email"></div>
+        <div class="form-group"><label>Adresse</label><input type="text" name="adresse"></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Ajouter fournisseur</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nom</th><th>Téléphone</th><th>Adresse</th></tr></thead>
+        <tbody>
+          {% for f in fournisseurs %}
+          <tr>
+            <td><strong>{{ f.nom_fournisseur }}</strong></td>
+            <td>{{ f.telephone or '-' }}</td>
+            <td class="small muted">{{ f.adresse or '-' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Structures hospitalières</h2>
+  <form method="post" action="{{ url_for('admin') }}" style="margin-bottom:14px;">
+    <input type="hidden" name="form_type" value="structure_add">
+    <div class="form-grid">
+      <div class="form-group"><label>Nom *</label><input type="text" name="nom_structure" required></div>
+      <div class="form-group">
+        <label>Type</label>
+        <select name="type_structure">
+          <option value="HOPITAL">Hôpital</option>
+          <option value="CLINIQUE">Clinique</option>
+          <option value="CENTRE_SANTE">Centre de santé</option>
+          <option value="POSTE_SANTE">Poste de santé</option>
+          <option value="AUTRE">Autre</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Téléphone</label><input type="text" name="telephone"></div>
+      <div class="form-group"><label>Adresse</label><input type="text" name="adresse"></div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Ajouter structure</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nom</th><th>Type</th><th>Téléphone</th><th>Adresse</th></tr></thead>
+      <tbody>
+        {% for s in structures %}
+        <tr>
+          <td><strong>{{ s.nom_structure }}</strong></td>
+          <td><span class="badge info">{{ s.type_structure }}</span></td>
+          <td>{{ s.telephone or '-' }}</td>
+          <td class="small muted">{{ s.adresse or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="page-header" style="margin-bottom:10px;">
+    <h2 style="margin:0;">Journal d'audit (80 dernières actions)</h2>
+    <form method="get" action="{{ url_for('admin') }}" style="display:flex; gap:8px;">
+      <input type="text" name="audit_q" value="{{ audit_q }}" placeholder="Filtrer action, cible, utilisateur...">
+      <button type="submit" class="btn btn-secondary btn-sm">Chercher</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Utilisateur</th>
+          <th>Action</th>
+          <th>Cible</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in audit %}
+        <tr>
+          <td>{{ h.date_action | dt_fr }}</td>
+          <td>{{ h.nom_utilisateur or 'Système' }}</td>
+          <td><span class="badge muted">{{ h.action }}</span></td>
+          <td>{{ h.cible or '-' }}</td>
+          <td>{{ h.description }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

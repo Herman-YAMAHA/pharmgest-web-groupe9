@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PharmGest{% endblock %} | Gestion pharmaceutique</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+{% if session.get('id_utilisateur') %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">+</div>
+      <div class="brand-text">
+        <strong>PharmGest</strong>
+        <small>Groupe 9, ENSAE Dakar</small>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+        <span>Tableau de bord</span>
+      </a>
+      <a href="{{ url_for('produits') }}" class="{{ 'active' if request.endpoint in ('produits', 'produit_detail') else '' }}">
+        <span>Catalogue produits</span>
+      </a>
+      <a href="{{ url_for('lots') }}" class="{{ 'active' if request.endpoint == 'lots' else '' }}">
+        <span>Lots et alertes</span>
+        {% if nb_alertes_menu > 0 %}
+          <span class="nav-badge">{{ nb_alertes_menu }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('vente_nouvelle') }}" class="{{ 'active' if request.endpoint == 'vente_nouvelle' else '' }}">
+        <span>Nouvelle vente</span>
+        {% if nb_panier_menu > 0 %}
+          <span class="nav-badge cart">{{ nb_panier_menu }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('ventes_liste') }}" class="{{ 'active' if request.endpoint in ('ventes_liste', 'facture_detail') else '' }}">
+        <span>Historique ventes</span>
+      </a>
+      {% if session.get('role') == 'ADMIN' %}
+      <a href="{{ url_for('stats') }}" class="{{ 'active' if request.endpoint == 'stats' else '' }}">
+        <span>Statistiques</span>
+      </a>
+      <a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint == 'admin' else '' }}">
+        <span>Administration</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <strong>{{ session.get('nom_utilisateur') }}</strong>
+        <span>{{ session.get('role') }}</span>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('profil') }}">Mon profil</a>
+        <span>|</span>
+        <a href="{{ url_for('logout') }}">Déconnexion</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-stack">
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-mark">+</div>
+      <h1>PharmGest</h1>
+      <p>Gestion de stocks et ventes pharmaceutiques</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-stack">
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block auth_content %}{% endblock %}
+  </div>
+</div>
+{% endif %}
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

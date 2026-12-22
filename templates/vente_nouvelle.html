@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle vente{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Nouvelle vente (panier transactionnel)</h1>
+    <p>Le lot le plus proche de la péremption est présélectionné automatiquement (règle FEFO)</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('ventes_liste') }}" class="btn btn-secondary">Historique ventes</a>
+  </div>
+</div>
+
+<div class="grid-sale">
+  <div>
+    <div class="card">
+      <h2>1. Ajouter un article au panier</h2>
+      {% if produits %}
+      <form method="post" action="{{ url_for('vente_nouvelle') }}">
+        <input type="hidden" name="action" value="ajouter">
+        <div class="form-group">
+          <label for="select_produit">Produit disponible</label>
+          <select id="select_produit" required>
+            {% for p in produits %}
+              <option value="{{ p.id_produit }}">
+                {{ p.nom_produit }} ({{ p.prix_unitaire | fcfa }}, {{ p.stock_vendable }} dispo){% if p.sur_ordonnance %} [Ordonnance]{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="id_lot">Lot (FEFO)</label>
+            <select id="id_lot" name="id_lot" required></select>
+          </div>
+          <div class="form-group">
+            <label for="quantite">Quantité</label>
+            <input type="number" id="quantite" name="quantite" min="1" value="1" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Ajouter au panier</button>
+      </form>
+      {% else %}
+      <div class="empty-state">Aucun produit vendable en stock actuellement.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="page-header" style="margin-bottom:10px;">
+        <h2 style="margin:0;">2. Contenu du panier</h2>
+        {% if lignes_panier %}
+        <form method="post" action="{{ url_for('vente_nouvelle') }}" class="inline-form">
+          <input type="hidden" name="action" value="vider">
+          <button type="submit" class="btn btn-secondary btn-sm">Vider</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if lignes_panier %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th>Lot</th>
+              <th class="num">Qté</th>
+              <th class="num">PU</th>
+              <th class="num">Sous-total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for l in lignes_panier %}
+            <tr>
+              <td>
+                <strong>{{ l.nom_produit }}</strong>
+                {% if l.sur_ordonnance %}<div><span class="badge ordo">Ordonnance</span></div>{% endif %}
+              </td>
+              <td>
+                {{ l.numero_lot }}
+                <div class="small muted">Exp. {{ l.date_peremption | dt_fr }}</div>
+              </td>
+              <td class="num">{{ l.quantite }}</td>
+              <td class="num">{{ l.prix_unitaire | fcfa }}</td>
+              <td class="num"><strong>{{ l.sous_total | fcfa }}</strong></td>
+              <td class="num">
+                <form method="post" action="{{ url_for('vente_nouvelle') }}" class="inline-form">
+                  <input type="hidden" name="action" value="retirer">
+                  <input type="hidden" name="id_lot" value="{{ l.id_lot }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Retirer</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">Le panier est vide.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Validation et facturation</h2>
+    {% if contient_ordo %}
+    <div class="ordo-alert">
+      <strong>Règle ordonnance (RG08) :</strong> le panier contient au moins un médicament soumis à prescription. Le client et la structure hospitalière sont obligatoires.
+    </div>
+    {% endif %}
+
+    <div class="total-strip">
+      <span>Total facture</span>
+      <span>{{ total_panier | fcfa }}</span>
+    </div>
+
+    <form method="post" action="{{ url_for('vente_nouvelle') }}">
+      <input type="hidden" name="action" value="valider">
+
+      <div class="form-group">
+        <label for="id_client">Client existant {% if contient_ordo %}*{% endif %}</label>
+        <select id="id_client" name="id_client">
+          <option value="">Sélectionner ou saisir ci-dessous</option>
+          {% for c in clients %}
+            <option value="{{ c.id_client }}">{{ c.nom_complet }}{% if c.telephone %} ({{ c.telephone }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="client_nouveau">Nouveau client</label>
+          <input type="text" id="client_nouveau" name="client_nouveau" placeholder="Nom complet">
+        </div>
+        <div class="form-group">
+          <label for="client_telephone">Téléphone</label>
+          <input type="text" id="client_telephone" name="client_telephone" placeholder="+221 77 ...">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="id_structure">Structure hospitalière {% if contient_ordo %}*{% endif %}</label>
+        <select id="id_structure" name="id_structure">
+          <option value="">Sélectionner ou saisir ci-dessous</option>
+          {% for s in structures %}
+            <option value="{{ s.id_structure }}">{{ s.nom_structure }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="structure_nouvelle">Ou nouvelle structure</label>
+        <input type="text" id="structure_nouvelle" name="structure_nouvelle" placeholder="Ex. : Clinique ...">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;" {{ 'disabled' if not lignes_panier else '' }}>
+        Valider la vente (transaction SQL)
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const lotsByProduct = {{ lots_par_produit | tojson }};
+  const prodSel = document.getElementById('select_produit');
+  const lotSel = document.getElementById('id_lot');
+  const qteInput = document.getElementById('quantite');
+
+  function majLots() {
+    if (!prodSel || !lotSel) return;
+    const lots = lotsByProduct[prodSel.value] || [];
+    lotSel.innerHTML = '';
+    lots.forEach((lot, idx) => {
+      const opt = document.createElement('option');
+      opt.value = lot.id_lot;
+      const tag = idx === 0 ? ' [FEFO]' : '';
+      opt.textContent = `${lot.numero_lot}${tag} : ${lot.quantite_restante} dispo (exp. ${lot.date_peremption})`;
+      opt.dataset.max = lot.quantite_restante;
+      lotSel.appendChild(opt);
+    });
+    majMaxQte();
+  }
+
+  function majMaxQte() {
+    if (!lotSel || !qteInput || lotSel.selectedOptions.length === 0) return;
+    const maxVal = parseInt(lotSel.selectedOptions[0].dataset.max || '1', 10);
+    qteInput.max = maxVal;
+    if (parseInt(qteInput.value || '1', 10) > maxVal) qteInput.value = maxVal;
+  }
+
+  if (prodSel) {
+    prodSel.addEventListener('change', majLots);
+    lotSel.addEventListener('change', majMaxQte);
+    majLots();
+  }
+</script>
+{% endblock %}

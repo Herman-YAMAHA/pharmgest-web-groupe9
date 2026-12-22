@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p>Synthèse d'activité (journée comptable de 05h00 à 05h00)</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('vente_nouvelle') }}" class="btn btn-primary">+ Nouvelle vente</a>
+    <a href="{{ url_for('lots') }}" class="btn btn-secondary">Lots et alertes</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Chiffre d'affaires du jour</div>
+    <div class="kpi-value">{{ kpi_jour.ca_jour | fcfa }}</div>
+    <div class="kpi-sub">{{ kpi_jour.nb_ventes or 0 }} vente(s) validée(s)</div>
+  </div>
+  <div class="kpi-card info">
+    <div class="kpi-label">Produits actifs</div>
+    <div class="kpi-value">{{ kpi_stock.nb_produits or 0 }}</div>
+    <div class="kpi-sub">{{ kpi_stock.nb_bas or 0 }} en stock bas</div>
+  </div>
+  <div class="kpi-card warn">
+    <div class="kpi-label">Ruptures de stock</div>
+    <div class="kpi-value">{{ kpi_stock.nb_rupture or 0 }}</div>
+    <div class="kpi-sub">Stock vendable nul</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-label">Alertes de péremption</div>
+    <div class="kpi-value">{{ (kpi_exp.nb_perimes or 0) + (kpi_exp.nb_urgents or 0) }}</div>
+    <div class="kpi-sub">{{ kpi_exp.nb_perimes or 0 }} périmé(s), {{ kpi_exp.nb_urgents or 0 }} sous 30 jours</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Évolution du chiffre d'affaires (12 derniers mois)</h2>
+    {% if chart_labels %}
+    <div class="chart-box">
+      <canvas id="caChart"></canvas>
+    </div>
+    {% else %}
+    <div class="empty-state">Aucune vente validée sur la période.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Lots périmés ou urgents (30 jours ou moins)</h2>
+    {% if alertes %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lot</th>
+            <th>Produit</th>
+            <th class="num">Qté</th>
+            <th>Expiration</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in alertes %}
+          <tr>
+            <td><strong>{{ a.numero_lot }}</strong></td>
+            <td>{{ a.nom_produit }}</td>
+            <td class="num">{{ a.quantite_restante }}</td>
+            <td>{{ a.date_peremption | dt_fr }}</td>
+            <td>
+              <span class="badge {{ a.niveau_alerte | lower }}">
+                {% if a.niveau_alerte == 'PERIME' %}Périmé{% else %}J-{{ a.jours_restants }}{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Aucune alerte de péremption en cours.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Dernières ventes</h2>
+  {% if ventes_recentes %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Facture</th>
+          <th>Date</th>
+          <th>Vendeur</th>
+          <th>Client</th>
+          <th class="num">Montant</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in ventes_recentes %}
+        <tr>
+          <td><strong>{{ v.numero_facture }}</strong></td>
+          <td>{{ v.date_vente | dt_fr }}</td>
+          <td>{{ v.vendeur }}</td>
+          <td>{{ v.client_nom or 'Comptoir' }}</td>
+          <td class="num">{{ v.montant_total | fcfa }}</td>
+          <td><span class="badge {{ v.statut | lower }}">{{ 'Validée' if v.statut == 'VALIDEE' else 'Annulée' }}</span></td>
+          <td class="num"><a href="{{ url_for('facture_detail', id_vente=v.id_vente) }}" class="btn btn-secondary btn-sm">Voir</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">Aucune vente enregistrée.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_labels %}
+<script>
+  const ctx = document.getElementById('caChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ chart_labels | tojson }},
+      datasets: [{
+        label: "CA mensuel (FCFA)",
+        data: {{ chart_values | tojson }},
+        backgroundColor: 'rgba(15, 118, 110, 0.78)',
+        borderRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

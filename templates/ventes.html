@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Historique des ventes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Historique des ventes</h1>
+    <p>Les factures validées peuvent être annulées dans un délai de 3 heures (RG09)</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('vente_nouvelle') }}" class="btn btn-primary">+ Nouvelle vente</a>
+    {% if session.get('role') == 'ADMIN' %}
+    <a href="{{ url_for('export_ventes_csv') }}" class="btn btn-secondary">Exporter CSV</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('ventes_liste') }}" class="filter-bar">
+    <div class="form-group grow-2">
+      <label for="q">Recherche</label>
+      <input type="text" id="q" name="q" value="{{ q }}" placeholder="Numéro facture, client ou vendeur...">
+    </div>
+    <div class="form-group">
+      <label for="statut">Statut</label>
+      <select id="statut" name="statut">
+        <option value="">Tous</option>
+        <option value="VALIDEE" {{ 'selected' if statut == 'VALIDEE' else '' }}>Validée</option>
+        <option value="ANNULEE" {{ 'selected' if statut == 'ANNULEE' else '' }}>Annulée</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="{{ url_for('ventes_liste') }}" class="btn btn-secondary">Réinitialiser</a>
+  </form>
+
+  {% if ventes %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Facture</th>
+          <th>Date</th>
+          <th>Vendeur</th>
+          <th>Client / Structure</th>
+          <th class="center">Lignes</th>
+          <th class="num">Total</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in ventes %}
+        <tr>
+          <td>
+            <strong>{{ v.numero_facture }}</strong>
+            {% if v.contient_ordonnance %}<div><span class="badge ordo">Ordonnance</span></div>{% endif %}
+          </td>
+          <td>{{ v.date_vente | dt_fr }}</td>
+          <td>{{ v.vendeur }}</td>
+          <td>
+            {{ v.client_nom or 'Comptoir' }}
+            {% if v.structure_nom %}<div class="small muted">{{ v.structure_nom }}</div>{% endif %}
+          </td>
+          <td class="center">{{ v.nb_lignes }} ({{ v.nb_unites }} u.)</td>
+          <td class="num"><strong>{{ v.montant_total | fcfa }}</strong></td>
+          <td>
+            <span class="badge {{ v.statut | lower }}">{{ 'Validée' if v.statut == 'VALIDEE' else 'Annulée' }}</span>
+            {% if v.statut == 'VALIDEE' and v.age_sec <= 10800 %}
+              <div class="small" style="color:#b45309;">Annulable (&lt;3h)</div>
+            {% endif %}
+          </td>
+          <td class="num">
+            <a href="{{ url_for('facture_detail', id_vente=v.id_vente) }}" class="btn btn-secondary btn-sm">Facture</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">Aucune vente trouvée.</div>
+  {% endif %}
+</div>
+{% endblock %}

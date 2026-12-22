@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Catalogue produits{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Catalogue produits</h1>
+    <p>Stock vendable calculé dynamiquement à partir des lots non périmés</p>
+  </div>
+  {% if session.get('role') == 'ADMIN' %}
+  <div class="header-actions">
+    <a href="{{ url_for('export_produits_csv') }}" class="btn btn-secondary">Exporter CSV</a>
+  </div>
+  {% endif %}
+</div>
+
+<details class="card">
+  <summary>+ Ajouter un nouveau produit</summary>
+  <form method="post" action="{{ url_for('produits') }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="nom_produit">Nom du produit *</label>
+        <input type="text" id="nom_produit" name="nom_produit" required>
+      </div>
+      <div class="form-group">
+        <label for="code_cip">Code CIP (optionnel)</label>
+        <input type="text" id="code_cip" name="code_cip" placeholder="CIP-340090XX">
+      </div>
+      <div class="form-group">
+        <label for="id_categorie">Catégorie *</label>
+        <select id="id_categorie" name="id_categorie" required>
+          <option value="">Choisir</option>
+          {% for c in categories %}
+            <option value="{{ c.id_categorie }}">{{ c.nom_categorie }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="prix_unitaire">Prix unitaire (FCFA) *</label>
+        <input type="number" step="0.01" min="0" id="prix_unitaire" name="prix_unitaire" required>
+      </div>
+      <div class="form-group">
+        <label for="seuil_alerte">Seuil d'alerte</label>
+        <input type="number" min="0" id="seuil_alerte" name="seuil_alerte" value="10">
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="sur_ordonnance" name="sur_ordonnance" value="1">
+        <label for="sur_ordonnance">Délivrance sur ordonnance</label>
+      </div>
+      <div class="form-group">
+        <label for="qte_initiale">Stock initial (optionnel)</label>
+        <input type="number" min="0" id="qte_initiale" name="qte_initiale" value="0">
+      </div>
+      <div class="form-group">
+        <label for="date_peremption">Date de péremption (si stock &gt; 0)</label>
+        <input type="date" id="date_peremption" name="date_peremption">
+      </div>
+      <div class="form-group">
+        <label for="id_fournisseur">Fournisseur du lot initial</label>
+        <select id="id_fournisseur" name="id_fournisseur">
+          <option value="">Non renseigné</option>
+          {% for f in fournisseurs %}
+            <option value="{{ f.id_fournisseur }}">{{ f.nom_fournisseur }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="2"></textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer le produit</button>
+  </form>
+</details>
+
+<div class="card">
+  <form method="get" action="{{ url_for('produits') }}" class="filter-bar">
+    <div class="form-group grow-2">
+      <label for="q">Recherche</label>
+      <input type="text" id="q" name="q" value="{{ filtres.q }}" placeholder="Nom, code CIP ou catégorie...">
+    </div>
+    <div class="form-group">
+      <label for="categorie">Catégorie</label>
+      <select id="categorie" name="categorie">
+        <option value="">Toutes</option>
+        {% for c in categories %}
+          <option value="{{ c.id_categorie }}" {{ 'selected' if filtres.categorie == c.id_categorie|string else '' }}>
+            {{ c.nom_categorie }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="statut">Stock</label>
+      <select id="statut" name="statut">
+        <option value="">Tous</option>
+        <option value="normal" {{ 'selected' if filtres.statut == 'normal' else '' }}>Normal</option>
+        <option value="bas" {{ 'selected' if filtres.statut == 'bas' else '' }}>Stock bas</option>
+        <option value="rupture" {{ 'selected' if filtres.statut == 'rupture' else '' }}>Rupture</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="ordonnance">Ordonnance</label>
+      <select id="ordonnance" name="ordonnance">
+        <option value="">Tous</option>
+        <option value="1" {{ 'selected' if filtres.ordonnance == '1' else '' }}>Sur ordonnance</option>
+        <option value="0" {{ 'selected' if filtres.ordonnance == '0' else '' }}>Libre service</option>
+      </select>
+    </div>
+    <div class="checkbox-row" style="padding-top:0;">
+      <input type="checkbox" id="inactifs" name="inactifs" value="1" {{ 'checked' if filtres.inactifs else '' }}>
+      <label for="inactifs">Voir inactifs</label>
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="{{ url_for('produits') }}" class="btn btn-secondary">Réinitialiser</a>
+  </form>
+
+  {% if produits %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Produit</th>
+          <th>Catégorie</th>
+          <th class="num">Prix unitaire</th>
+          <th class="num">Stock vendable</th>
+          <th>Prochaine expiration</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produits %}
+        <tr>
+          <td>
+            <a href="{{ url_for('produit_detail', id_produit=p.id_produit) }}"><strong>{{ p.nom_produit }}</strong></a>
+            {% if p.code_cip %}<div class="small muted">{{ p.code_cip }}</div>{% endif %}
+            {% if p.sur_ordonnance %}<span class="badge ordo">Ordonnance</span>{% endif %}
+            {% if not p.actif %}<span class="badge muted">Inactif</span>{% endif %}
+          </td>
+          <td>{{ p.nom_categorie }}</td>
+          <td class="num">{{ p.prix_unitaire | fcfa }}</td>
+          <td class="num">
+            <strong>{{ p.stock_vendable }}</strong>
+            {% if p.stock_perime > 0 %}
+              <div class="small" style="color:#b91c1c;">+ {{ p.stock_perime }} périmé(s)</div>
+            {% endif %}
+          </td>
+          <td>{{ p.prochaine_peremption | dt_fr }}</td>
+          <td>
+            {% if p.stock_vendable == 0 %}
+              <span class="badge rupture">Rupture</span>
+            {% elif p.stock_vendable <= p.seuil_alerte %}
+              <span class="badge bas">Bas (&lt;={{ p.seuil_alerte }})</span>
+            {% else %}
+              <span class="badge normal">Normal</span>
+            {% endif %}
+          </td>
+          <td class="num">
+            <a href="{{ url_for('produit_detail', id_produit=p.id_produit) }}" class="btn btn-secondary btn-sm">Fiche</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">Aucun produit ne correspond à ces critères.</div>
+  {% endif %}
+</div>
+{% endblock %}

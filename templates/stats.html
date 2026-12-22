@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Statistiques{% endblock %}
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Statistiques et chiffre d'affaires</h1>
+    <p>Période comptable : [{{ d_debut }} 05h00 ; {{ d_fin }} 05h00[ (ventes validées uniquement)</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('export_ventes_csv') }}" class="btn btn-secondary">Export ventes CSV</a>
+    <a href="{{ url_for('export_produits_csv') }}" class="btn btn-secondary">Export produits CSV</a>
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('stats') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="debut">Date début</label>
+      <input type="date" id="debut" name="debut" value="{{ d_debut }}">
+    </div>
+    <div class="form-group">
+      <label for="fin">Date fin (exclue à 05h00)</label>
+      <input type="date" id="fin" name="fin" value="{{ d_fin }}">
+    </div>
+    <div class="form-group">
+      <label for="granularite">Granularité</label>
+      <select id="granularite" name="granularite">
+        <option value="jour" {{ 'selected' if granularite == 'jour' else '' }}>Jour</option>
+        <option value="semaine" {{ 'selected' if granularite == 'semaine' else '' }}>Semaine</option>
+        <option value="mois" {{ 'selected' if granularite == 'mois' else '' }}>Mois</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Actualiser</button>
+  </form>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Chiffre d'affaires sur la période</div>
+    <div class="kpi-value">{{ resume.ca_total | fcfa }}</div>
+    <div class="kpi-sub">Hors ventes annulées</div>
+  </div>
+  <div class="kpi-card info">
+    <div class="kpi-label">Nombre de ventes validées</div>
+    <div class="kpi-value">{{ resume.nb_ventes or 0 }}</div>
+    <div class="kpi-sub">Panier moyen : {{ ((resume.ca_total / resume.nb_ventes) if resume.nb_ventes else 0) | fcfa }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>CA par {{ granularite }}</h2>
+    {% if chart_labels %}
+    <div class="chart-box"><canvas id="periodeChart"></canvas></div>
+    {% else %}
+    <div class="empty-state">Aucune donnée sur cette plage.</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h2>Répartition du CA par catégorie</h2>
+    {% if cat_labels %}
+    <div class="chart-box"><canvas id="catChart"></canvas></div>
+    {% else %}
+    <div class="empty-state">Aucune donnée sur cette plage.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Performance par produit</h2>
+    {% if par_produit %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Catégorie</th>
+            <th class="num">Unités</th>
+            <th class="num">CA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in par_produit %}
+          <tr>
+            <td><strong>{{ p.nom_produit }}</strong></td>
+            <td>{{ p.nom_categorie }}</td>
+            <td class="num">{{ p.qte_totale }}</td>
+            <td class="num">{{ p.ca | fcfa }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Aucune vente sur la période.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Détail par catégorie</h2>
+    {% if par_categorie %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Catégorie</th>
+            <th class="num">Unités</th>
+            <th class="num">CA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in par_categorie %}
+          <tr>
+            <td><strong>{{ c.nom_categorie }}</strong></td>
+            <td class="num">{{ c.qte_totale }}</td>
+            <td class="num">{{ c.ca | fcfa }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">Aucune vente sur la période.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if chart_labels %}
+  new Chart(document.getElementById('periodeChart'), {
+    type: 'line',
+    data: {
+      labels: {{ chart_labels | tojson }},
+      datasets: [{
+        label: 'CA (FCFA)',
+        data: {{ chart_values | tojson }},
+        borderColor: '#0f766e',
+        backgroundColor: 'rgba(15, 118, 110, 0.14)',
+        fill: true,
+        tension: 0.25
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+  {% endif %}
+
+  {% if cat_labels %}
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ cat_labels | tojson }},
+      datasets: [{
+        data: {{ cat_values | tojson }},
+        backgroundColor: ['#0f766e', '#0284c7', '#6d28d9', '#d97706', '#dc2626', '#15803d', '#475569', '#ec4899']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false
+    }
+  });
+  {% endif %}
+</script>
+{% endblock %}
